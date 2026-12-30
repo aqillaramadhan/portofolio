@@ -39,7 +39,7 @@ M.suara = v => { if (v == null) return suara; suara = v; simpan.set('suara', v ?
 
 /* ---------- keyboard ---------- */
 const meja = $('#meja'), sapa = $('#sapa'), alas = $('#lapisKeyboard').appendChild(buat('div', { id: 'alas' })), KE = {}; for (const [id, j] of Object.entries(ISI.jendela)) KE[j.tuts] = id;
-$('.sub', sapa).textContent = ISI.sapa.sub;
+$('.sub', sapa).textContent = ISI.sapa.sub.replace(/ (\S+)$/, '\u00a0$1'); /* kata terakhir tidak boleh turun sendirian */
 let mode = '', tuts = {}, dunia;
 const tulisan = (id, j) => id === 'Space' ? ikon('papan') + '<span>Buka slide portofolio</span>' : id === 'Enter' ? ikon('masuk') + `<span>${j.judul}</span>` : `<b>${id}</b><span>${j.menu || j.judul}</span>`;
 function bangun(m) {
@@ -82,10 +82,17 @@ function atur() {
     /* kotak = bagian gambar yang berisi delapan tuts, dipotong tepat di celah antar tuts, lalu diberi rangka */
     const [a0, b0, a1, b1] = [674, 50, 1724, 828], t = 28; const ha = h - A.ba * .6, wa = w - A.ki - A.ka; U = Math.min((ha - B - 24) / (b1 - b0 + t * 2), wa * .5 / (a1 - a0 + t * 2)); const lp = (a1 - a0 + t * 2) * U, tp = (b1 - b0 + t * 2) * U, px = w - lp - Math.max(14, Math.min(wa * .03, 40), A.ka), py = B + (ha - B - tp) / 2 - 2;
     x = px + (t - a0) * U; y = py + (t - b0) * U; alas.style.cssText = `left:${px}px;top:${py}px;width:${lp}px;height:${tp}px;--u:${U}`;
-    const kiri = Math.max(16, Math.min(wa * .03, 40), A.ki), lebar = px - kiri - 12, f = batas(Math.min(lebar / 14.6, (h - B) * .125), 17.5, 46);
-    sapa.style.cssText = `left:${kiri}px;top:${B + f * .42}px;width:${lebar}px`; S[0].style.fontSize = f + 'px'; S[1].style.fontSize = batas(lebar / 22.5, 12, 19) + 'px'; S[2].hidden = true;
-    const ruang = h - (B + f * .42 + sapa.offsetHeight) - 6, tinggi = batas(ruang / .56, 120, 700), lebarFoto = tinggi * (M.orbit?.berdiri || .5), F = batas(ruang * .36, 46, 104), cx = kiri + lebar / 2;
-    M.orbit?.atur({ mode: m, foto: [cx - lebarFoto / 2, h - ruang, lebarFoto, tinggi], potong: Math.max(0, tinggi - ruang - 2), F, cx, cy: h - ruang + tinggi * .262, rx: Math.min(lebar / 2 - F * .5, F * 2.6), ry: F * .42 });
+    const kiri = Math.max(16, Math.min(wa * .03, 40), A.ki), lebar = px - kiri - 12, R = M.orbit?.berdiri || .5; dua = lebar > (h - B) * 1.7; S[0].classList.toggle('dua', dua); S[2].hidden = true;
+    let f, ruang, tinggi, cx, F, rx;
+    if (dua) {
+      /* layarnya pendek sekali, misalnya Safari yang menampilkan bar alamat dan bar tab: namanya dua baris di kiri, jadi fotonya bisa setinggi layar di sebelahnya */
+      ruang = h - B - 10; tinggi = ruang / .56; cx = px - 2 - tinggi * R * .46; const kolom = cx - tinggi * R * .135 - 16 - kiri; f = batas(Math.min(kolom / 8.5, ruang * .17), 17.5, 46); F = batas(ruang * .27, 46, 104); rx = Math.min(px - cx - F * .3, F * 2.6);
+      sapa.style.cssText = `left:${kiri}px;top:${B + 14}px;width:${kolom}px`; S[0].style.fontSize = f + 'px'; S[1].style.fontSize = batas(f * .42, 12, 19) + 'px';
+    } else {
+      f = batas(Math.min(lebar / 14.6, (h - B) * .125), 17.5, 46); sapa.style.cssText = `left:${kiri}px;top:${B + f * .42}px;width:${lebar}px`; S[0].style.fontSize = f + 'px'; S[1].style.fontSize = batas(lebar / 22.5, 12, 19) + 'px';
+      ruang = h - (B + f * .42 + sapa.offsetHeight) - 6; tinggi = batas(ruang / .56, 120, 700); cx = kiri + lebar / 2; F = batas(ruang * .36, 46, 104); rx = Math.min(lebar / 2 - F * .5, F * 2.6);
+    }
+    M.orbit?.atur({ mode: m, foto: [cx - tinggi * R / 2, h - ruang, tinggi * R, tinggi], potong: Math.max(0, tinggi - ruang - 2), F, cx, cy: h - ruang + tinggi * (dua ? .315 : .262), rx, ry: F * .42 });
   } else {
     /* HP tegak: fotonya yang diutamakan. Di layar pendek (misalnya Safari dengan bar alamatnya) petunjuknya disembunyikan dulu, lalu namanya
        mengecil sampai jadi satu baris, dan terakhir tutsnya sedikit mengecil, supaya ukuran badannya tetap sebanding dengan lebar layar */
@@ -99,9 +106,12 @@ function atur() {
     M.orbit?.atur({ mode: m, foto: [w / 2 - lebarFoto / 2, atas - ruang, lebarFoto, tinggi], potong: Math.max(0, tinggi - ruang - 40), F, cx: w / 2, cy, rx: Math.min(w / 2 - F * .55 - 4, F * 2.5), ry: F * .42 });
   }
   dunia.style.transform = `translate3d(${x}px,${y}px,${m === 'pad' ? 90 : 0}px) scale(${U})`; /* di HP keyboardnya di depan semua folder, termasuk di Safari */
-  for (const j of jendela.values()) muat(j);
+  for (const j of jendela.values()) muat(j); tepi();
 }
 M.atur = atur;
+/* Safari di iPhone mengambil warna daerah di belakang bar alamatnya dari elemen tetap di tepi halaman, lalu menyimpannya sampai ada elemen tetap yang baru.
+   Pita ini tidak terlihat, warnanya sama dengan latar body, dan dibuat ulang setiap warna itu berganti */
+let pita; function tepi() { const w = getComputedStyle(document.body).backgroundColor; if (pita?.style.backgroundColor === w) return; pita?.remove(); pita = buat('i', { class: 'warnabar', 'aria-hidden': 'true', style: `background-color:${w}` }); document.body.append(pita); }
 
 /* ---------- gerak halus mengikuti kursor ---------- */
 let mx = 0, my = 0, cx = 0, cy = 0, jalan = false, lalu = 0, lambat = 0; /* di laptop yang berat, gerak ini mati sendiri */
@@ -126,7 +136,7 @@ function muat(j) {
 }
 function depan(id) { const j = jendela.get(id); if (!j) return; j.style.zIndex = ++zz; urutan = urutan.filter(a => a !== id); urutan.push(id); tandai(); }
 function tandai() {
-  const atas = urutan.at(-1); if (atas) { document.body.dataset.jendela = urutan.length; document.body.dataset.atas = atas; } else { delete document.body.dataset.jendela; delete document.body.dataset.atas; }
+  const atas = urutan.at(-1); if (atas) { document.body.dataset.jendela = urutan.length; document.body.dataset.atas = atas; } else { delete document.body.dataset.jendela; delete document.body.dataset.atas; } tepi();
   for (const [id, J] of Object.entries(ISI.jendela)) { const st = id === atas ? 'atas' : urutan.includes(id) ? 'buka' : jendela.get(id)?.mini ? 'mini' : ''; tuts[J.tuts]?.classList.toggle('buka', st === 'atas' || st === 'buka'); tuts[J.tuts]?.classList.toggle('turun', st === 'mini'); M.bar?.tandai(id, st); }
   M.orbit?.jeda('jendela', !!atas);
   const bg = atas && jendela.get(atas).dataset.bagian, h = atas ? '#' + atas + (bg ? '-' + bg : '') : location.pathname + location.search; if (M.pembuka) return; /* alamat dengan # dibaca dulu setelah layar pembuka */ try { history.replaceState(null, '', h); } catch {}
