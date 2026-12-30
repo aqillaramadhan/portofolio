@@ -23,19 +23,31 @@ addEventListener('keydown', e => { if (e.key === 'Tab') pakaiTab(true); }, true)
 M.asal = () => lewatTab && document.activeElement !== document.body ? document.activeElement : null;
 M.fokus = e => { const a = e?.isConnected ? e : jendela.get(urutan.at(-1)); if (a) a.focus({ preventScroll: true }); else document.activeElement?.blur?.(); };
 
-/* ---------- suara tuts, dibuat langsung oleh browser ---------- */
-let ctx, suara = simpan.get('suara') === '1';
-M.bunyi = (keras = 1) => {
+/* ---------- suara tuts, dibuat langsung oleh browser ----------
+   Di HP, mesin suara browser baru boleh menyala setelah jari diangkat, dan iPhone menghentikannya lagi setiap pindah aplikasi. Jadi mesinnya dinyalakan di setiap sentuhan,
+   dan bunyi yang belum sempat keluar ditahan sebentar. Kalau terlanjur basi, bunyinya dibuang, supaya tidak menumpuk lalu terdengar belakangan */
+let ctx, detak, tunda, suara = simpan.get('suara') === '1';
+const padamkan = () => { ctx?.close().catch(() => {}); ctx = tunda = null; }, kini = () => performance.now();
+const nyalakan = e => {
   if (!suara) return;
   try {
-    ctx ??= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume();
+    if (ctx?.state === 'running' && kini() - detak[0] > 400 && ctx.currentTime - detak[1] < (kini() - detak[0]) / 2000) padamkan(); /* di iPhone mesinnya kadang macet walau mengaku menyala */
+    if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.onstatechange = () => { if (tunda && ctx?.state === 'running') { const [keras, t] = tunda; tunda = null; if (kini() - t < 250) M.bunyi(keras); } }; }
+    detak = [kini(), ctx.currentTime]; if (tunda && e && e.type !== 'pointerdown') tunda[1] = kini(); if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  } catch {}
+};
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, nyalakan, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden) padamkan(); });
+M.bunyi = (keras = 1) => {
+  if (!suara) return; if (!ctx) nyalakan(); if (ctx?.state !== 'running') { tunda = [keras, kini()]; return; }
+  try {
     const t = ctx.currentTime, r = .94 + Math.random() * .12, g = ctx.createGain(); g.gain.value = .5 * keras; g.connect(ctx.destination);
     const n = ctx.createBufferSource(), b = ctx.createBuffer(1, 1200, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < 1200; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / 160);
     const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1900 * r; f.Q.value = .8; n.buffer = b; n.connect(f).connect(g); n.start(t);
     const o = ctx.createOscillator(), a = ctx.createGain(); o.frequency.setValueAtTime(190 * r, t); o.frequency.exponentialRampToValueAtTime(82, t + .07); a.gain.setValueAtTime(.5, t); a.gain.exponentialRampToValueAtTime(.001, t + .11); o.connect(a).connect(g); o.start(t); o.stop(t + .12);
   } catch {}
 };
-M.suara = v => { if (v == null) return suara; suara = v; simpan.set('suara', v ? '1' : '0'); if (v) M.bunyi(); return v; };
+M.suara = v => { if (v == null) return suara; suara = v; simpan.set('suara', v ? '1' : '0'); if (v) M.bunyi(); else padamkan(); return v; };
 
 /* ---------- keyboard ---------- */
 const meja = $('#meja'), sapa = $('#sapa'), alas = $('#lapisKeyboard').appendChild(buat('div', { id: 'alas' })), KE = {}; for (const [id, j] of Object.entries(ISI.jendela)) KE[j.tuts] = id;
@@ -86,7 +98,7 @@ function atur() {
     let f, ruang, tinggi, cx, F, rx;
     if (dua) {
       /* layarnya pendek sekali, misalnya Safari yang menampilkan bar alamat dan bar tab: namanya dua baris di kiri, jadi fotonya bisa setinggi layar di sebelahnya */
-      ruang = h - B - 10; tinggi = ruang / .56; cx = px - 2 - tinggi * R * .46; const kolom = cx - tinggi * R * .135 - 16 - kiri; f = batas(Math.min(kolom / 8.5, ruang * .17), 17.5, 46); F = batas(ruang * .27, 46, 104); rx = Math.min(px - cx - F * .3, F * 2.6);
+      ruang = h - B - 10; tinggi = ruang / .56; cx = px - 2 - tinggi * R * .46; const kolom = cx - tinggi * R * .135 - 16 - kiri; f = batas(Math.min(kolom / 8.5, ruang * .17), 17.5, 46); F = batas(ruang * .27, 46, 104); rx = Math.min(px - cx - F * .5, F * 2.6);
       sapa.style.cssText = `left:${kiri}px;top:${B + 14}px;width:${kolom}px`; S[0].style.fontSize = f + 'px'; S[1].style.fontSize = batas(f * .42, 12, 19) + 'px';
     } else {
       f = batas(Math.min(lebar / 14.6, (h - B) * .125), 17.5, 46); sapa.style.cssText = `left:${kiri}px;top:${B + f * .42}px;width:${lebar}px`; S[0].style.fontSize = f + 'px'; S[1].style.fontSize = batas(lebar / 22.5, 12, 19) + 'px';
