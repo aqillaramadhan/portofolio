@@ -1,0 +1,218 @@
+/* Meja kerja: keyboard 3D, tata letak layar depan, dan jendela. Isi tiap jendela dibuat di jendela.js */
+(() => {
+const $ = (s, a = document) => a.querySelector(s), $$ = (s, a = document) => [...a.querySelectorAll(s)];
+const buat = (tag, attr = {}, ...anak) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attr)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v; else if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'style') e.style.cssText = v; else e.setAttribute(k, v === true ? '' : v);
+  }
+  e.append(...anak.flat().filter(a => a != null && a !== false)); return e;
+};
+const batas = (v, a, b) => Math.max(a, Math.min(b, v)), jeda = ms => new Promise(r => setTimeout(r, ms));
+const tenang = matchMedia('(prefers-reduced-motion: reduce)');
+const simpan = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const M = window.MEJA = { $, $$, buat, batas, jeda, tenang };
+/* skala tampil sebuah elemen: isi jendela yang dikecilkan ikut mengecil, jadi gerak kursor di dalamnya dibagi angka ini */
+M.skala = e => e.getBoundingClientRect().width / e.offsetWidth || 1;
+/* fokus dan garis birunya hanya dikembalikan ke tombol asal kalau pengunjung berpindah dengan Tab. Dengan tetikus atau sentuhan
+   fokusnya dilepas, supaya spasi dan Enter tetap jadi tuts pembuka jendela, bukan menekan ulang tombol yang terakhir diklik */
+let lewatTab = false; const pakaiTab = v => { if (v !== lewatTab) document.documentElement.classList.toggle('tab', lewatTab = v); }; /* garis fokus hanya untuk orang yang menelusuri halaman dengan Tab */
+addEventListener('keydown', e => { if (e.key === 'Tab') pakaiTab(true); }, true); addEventListener('pointerdown', () => pakaiTab(false), true);
+M.asal = () => lewatTab && document.activeElement !== document.body ? document.activeElement : null;
+M.fokus = e => { const a = e?.isConnected ? e : jendela.get(urutan.at(-1)); if (a) a.focus({ preventScroll: true }); else document.activeElement?.blur?.(); };
+
+/* ---------- suara tuts, dibuat langsung oleh browser ---------- */
+let ctx, suara = simpan.get('suara') === '1';
+M.bunyi = (keras = 1) => {
+  if (!suara) return;
+  try {
+    ctx ??= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume();
+    const t = ctx.currentTime, r = .94 + Math.random() * .12, g = ctx.createGain(); g.gain.value = .5 * keras; g.connect(ctx.destination);
+    const n = ctx.createBufferSource(), b = ctx.createBuffer(1, 1200, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < 1200; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / 160);
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1900 * r; f.Q.value = .8; n.buffer = b; n.connect(f).connect(g); n.start(t);
+    const o = ctx.createOscillator(), a = ctx.createGain(); o.frequency.setValueAtTime(190 * r, t); o.frequency.exponentialRampToValueAtTime(82, t + .07); a.gain.setValueAtTime(.5, t); a.gain.exponentialRampToValueAtTime(.001, t + .11); o.connect(a).connect(g); o.start(t); o.stop(t + .12);
+  } catch {}
+};
+M.suara = v => { if (v == null) return suara; suara = v; simpan.set('suara', v ? '1' : '0'); if (v) M.bunyi(); return v; };
+
+/* ---------- keyboard ---------- */
+const meja = $('#meja'), sapa = $('#sapa'), alas = $('#lapisKeyboard').appendChild(buat('div', { id: 'alas' })), KE = {}; for (const [id, j] of Object.entries(ISI.jendela)) KE[j.tuts] = id;
+$('.sub', sapa).textContent = ISI.sapa.sub;
+let mode = '', tuts = {}, dunia;
+const tulisan = (id, j) => id === 'Space' ? ikon('papan') + '<span>Buka slide portofolio</span>' : id === 'Enter' ? ikon('masuk') + `<span>${j.judul}</span>` : `<b>${id}</b><span>${j.menu || j.judul}</span>`;
+function bangun(m) {
+  mode = m; document.body.dataset.mode = m; tuts = {}; $('.petunjuk', sapa).textContent = m === 'kb' ? ISI.sapa.petunjuk : ISI.sapa.petunjukHp;
+  const T = TUTS[m]; dunia?.remove();
+  dunia = buat('div', { id: 'dunia', style: `width:${T.W}px;height:${T.H}px` }, buat('img', { class: 'dasar', src: `img/${m}.webp`, alt: '', width: T.W, height: T.H - T.atas, style: `top:${T.atas}px` }));
+  for (const [id, [x0, y0, x1, y1, a0, b0, a1, b1, sx, sy]] of Object.entries(T.tuts)) {
+    const j = ISI.jendela[KE[id]], g = T.geser?.[id];
+    const e = buat(j ? 'button' : 'span', { class: 'k' + (j ? ' utama t-' + j.warna : ''), style: `left:${x0}px;top:${y0}px;width:${x1 - x0}px;height:${y1 - y0}px`, 'aria-label': j ? `Buka ${j.judul}` : null, title: j && m === 'kb' ? `${j.judul} (tekan ${id === 'Space' ? 'spasi' : id})` : null, 'aria-hidden': j ? null : 'true' },
+      buat('i', { style: `left:${a0 - x0}px;top:${b0 - y0}px;width:${a1 - a0}px;height:${b1 - b0}px;background-image:url(img/${m}-tekan.webp);background-position:-${sx}px -${sy}px` }),
+      j && g ? buat('span', { class: 'tl tl-' + KE[id], style: `--dx:${g[0]}px;--dy:${g[1]}px`, html: tulisan(id, j) }) : null, j ? buat('em', { class: 'lampu' }) : null);
+    tuts[id] = e; dunia.append(e);
+    e.addEventListener('pointerdown', ev => { if (ev.button) return; tekan(id); const lp = () => { lepas(id); removeEventListener('pointerup', lp); removeEventListener('pointercancel', lp); }; addEventListener('pointerup', lp); addEventListener('pointercancel', lp); });
+    if (j) { e.addEventListener('click', () => M.buka(KE[id], e)); e.addEventListener('pointerenter', () => M.siapkan?.(KE[id])); }
+  }
+  $('#lapisKeyboard').prepend(dunia); tandai();
+}
+function tekan(id, diam) { const e = tuts[id]; if (!e || e.classList.contains('t')) return; e.classList.add('t'); if (id === 'Enter' && mode === 'kb') M.orbit?.foto.classList.add('t'); if (!diam) M.bunyi(id === 'Space' || id === 'Enter' ? 1.25 : 1); }
+function lepas(id) { tuts[id]?.classList.remove('t'); if (id === 'Enter') M.orbit?.foto.classList.remove('t'); }
+
+/* ---------- tata letak mengikuti ukuran layar ---------- */
+/* daerah aman di iPhone: poni di kiri kanan saat dimiringkan, garis di bawah. Nilainya 0 di layar lain */
+const aman = () => { const g = getComputedStyle(meja); return { ki: parseFloat(g.paddingLeft) || 0, ka: parseFloat(g.paddingRight) || 0, ba: parseFloat(g.paddingBottom) || 0 }; };
+function atur() {
+  const w = meja.clientWidth, h = meja.clientHeight, A = aman(), B = $('#jendela').offsetTop, bawah = batas(h * .02, 8, 28), tinggi = TUTS.kb.badan[3] - TUTS.kb.aqill[1], Ukb = Math.min(w / TUTS.kb.W, (h - B - 10 - bawah) / (tinggi + 40));
+  /* HP yang direbahkan: tuts keyboard lengkap terlalu kecil untuk jari, jadi dipakai tuts besar di sisi kanan, nama dan foto di sisi kiri */
+  const rebah = h < 520 && w / h > 1.25 && Ukb < .36, m = rebah || w < 1000 && !(w >= 640 && w / h > 1.45) || w / h < 1.15 ? 'pad' : 'kb'; if (m !== mode) bangun(m); document.body.classList.toggle('rebah', rebah);
+  const T = TUTS[m], S = [$('h1', sapa), $('.sub', sapa), $('.petunjuk', sapa)]; let U, x, y, dua = false;
+  if (m === 'kb') {
+    /* seluruh keyboard dan kepala di foto harus muat; sisa tinggi dipakai untuk nama */
+    U = Ukb;
+    const sisa = h - B - 10 - bawah - tinggi * U; x = (w - T.W * U) / 2; y = h - bawah - T.badan[3] * U - Math.min(Math.max(0, sisa - 24) * .3, 48);
+    const foto = [x + T.aqill[0] * U, y + T.aqill[1] * U, T.aqill[2] * U, T.aqill[3] * U], F = batas(176 * U, 62, 190), cx = foto[0] + foto[2] * .475, cy = foto[1] + foto[2] * .277, rx = Math.min(F * 1.92, w - cx - F * .5 - 6), ry = Math.min(F * .54, cy - B - F * .3);
+    M.orbit?.atur({ mode: m, foto, F, cx, cy, rx, ry });
+    const kiri = x + T.tuts.Tab[0] * U, ada = y + T.badan[1] * U - B, lebar = cx - rx - F * .5 - kiri - 12, f = batas(Math.max(Math.min(lebar / 14.6, ada / 2.7), Math.min(lebar / 9, ada / 3.75)), 26, 108);
+    sapa.style.cssText = `left:${kiri}px;top:${B}px;width:${Math.min(lebar, f * 14.6)}px`; S[0].style.fontSize = f + 'px'; S[1].style.fontSize = batas(f * .37, 15, 30) + 'px'; S[2].style.fontSize = batas(f * .28, 14, 21) + 'px'; S[2].hidden = ada < 150;
+    sapa.style.top = B + Math.max(6, (ada - sapa.offsetHeight) * .5) + 'px';
+    dunia.style.setProperty('--besar', 54 + 'px'); dunia.style.setProperty('--kecil', Math.min(33, Math.max(10.5, Math.min(16, 23.2 * U)) / U) + 'px'); dunia.style.setProperty('--sedang', Math.max(15, 40 * U) / U + 'px');
+  } else if (rebah) {
+    /* kotak = bagian gambar yang berisi delapan tuts, dipotong tepat di celah antar tuts, lalu diberi rangka */
+    const [a0, b0, a1, b1] = [674, 50, 1724, 828], t = 28; const ha = h - A.ba * .6, wa = w - A.ki - A.ka; U = Math.min((ha - B - 24) / (b1 - b0 + t * 2), wa * .5 / (a1 - a0 + t * 2)); const lp = (a1 - a0 + t * 2) * U, tp = (b1 - b0 + t * 2) * U, px = w - lp - Math.max(14, Math.min(wa * .03, 40), A.ka), py = B + (ha - B - tp) / 2 - 2;
+    x = px + (t - a0) * U; y = py + (t - b0) * U; alas.style.cssText = `left:${px}px;top:${py}px;width:${lp}px;height:${tp}px;--u:${U}`;
+    const kiri = Math.max(16, Math.min(wa * .03, 40), A.ki), lebar = px - kiri - 12, f = batas(Math.min(lebar / 14.4, (h - B) * .125), 19.5, 46);
+    sapa.style.cssText = `left:${kiri}px;top:${B + f * .42}px;width:${lebar}px`; S[0].style.fontSize = f + 'px'; S[1].style.fontSize = batas(lebar / 22.5, 13, 19) + 'px'; S[2].hidden = true;
+    const ruang = h - (B + f * .42 + sapa.offsetHeight) - 6, tinggi = batas(ruang / .56, 120, 700), lebarFoto = tinggi * (M.orbit?.berdiri || .5), F = batas(ruang * .36, 46, 104), cx = kiri + lebar / 2;
+    M.orbit?.atur({ mode: m, foto: [cx - lebarFoto / 2, h - ruang, lebarFoto, tinggi], potong: Math.max(0, tinggi - ruang - 2), F, cx, cy: h - ruang + tinggi * .262, rx: Math.min(lebar / 2 - F * .5, F * 2.6), ry: F * .42 });
+  } else {
+    /* HP tegak: fotonya yang diutamakan. Di layar pendek (misalnya Safari dengan bar alamatnya) petunjuknya disembunyikan dulu, lalu namanya
+       mengecil sampai jadi satu baris, dan terakhir tutsnya sedikit mengecil, supaya ukuran badannya tetap sebanding dengan lebar layar */
+    const K = T.tuts, lebarTuts = K.L[2] - K.P[0], perLebar = (K.Enter[3] - 27) / lebarTuts, dasar = Math.max(10, h * .018, A.ba), orang = Math.min(w * .56, h * .32) + 4, penuh = Math.min(w * .945, h * .66, 520), kiri = Math.max(16, w / 2 - penuh / 2), lebar = Math.min(w - 32, penuh), s1 = batas(lebar / 22.5, 13.5, 22), s2 = batas(lebar / 24, 15, 18);
+    const sisa = h - B - orang - dasar - penuh * perLebar - s1 * 1.8, duaBaris = Math.min(lebar * .117, 60), p = s2 * 1.95; let petunjuk = (sisa - p) / 2.44 >= Math.min(duaBaris, 36), f = Math.min(duaBaris, (sisa - (petunjuk ? p : 0)) / 2.44); const satu = f < 33; if (satu) { f = Math.min(lebar / 14.6, 32); petunjuk = sisa >= f * 1.42 + p; }
+    const lp = satu ? batas((sisa - f * 1.42) / perLebar + penuh, penuh * .8, penuh) : penuh; U = lp / lebarTuts; x = w / 2 - (K.P[0] + K.L[2]) / 2 * U; y = h - K.Enter[3] * U - dasar; const atas = y + 27 * U;
+    sapa.style.cssText = `left:${kiri}px;top:${B + f * .4}px;width:${lebar}px`; S[0].style.fontSize = f + 'px'; S[1].style.fontSize = s1 + 'px'; S[2].style.fontSize = s2 + 'px'; S[2].hidden = !petunjuk; dua = !satu;
+    S[0].classList.toggle('dua', dua);
+    /* foto berdiri di belakang keyboard: badannya tertutup tepi atas keyboard (27 px di gambar pad), jadi tidak ada potongan yang terlihat */
+    const ruang = atas - (B + f * .4 + sapa.offsetHeight) - 4, tinggi = batas(ruang / .52, 150, 900), lebarFoto = tinggi * (M.orbit?.berdiri || .5), F = batas(Math.min(ruang * .33, w * .215), 50, 118), cy = atas - ruang + tinggi * .262;
+    M.orbit?.atur({ mode: m, foto: [w / 2 - lebarFoto / 2, atas - ruang, lebarFoto, tinggi], potong: Math.max(0, tinggi - ruang - 40), F, cx: w / 2, cy, rx: Math.min(w / 2 - F * .55 - 4, F * 2.5), ry: F * .42 });
+  }
+  dunia.style.transform = `translate3d(${x}px,${y}px,${m === 'pad' ? 90 : 0}px) scale(${U})`; /* di HP keyboardnya di depan semua folder, termasuk di Safari */
+  for (const j of jendela.values()) muat(j);
+}
+M.atur = atur;
+
+/* ---------- gerak halus mengikuti kursor ---------- */
+let mx = 0, my = 0, cx = 0, cy = 0, jalan = false, lalu = 0, lambat = 0; /* di laptop yang berat, gerak ini mati sendiri */
+const lapis = [[$('#lapisLatar'), -9, -6], [$('#lapisKeyboard'), 5, 3]];
+function halus(t) { const d = t - lalu; lalu = t; if (d > 40 && d < 400 && ++lambat > 14) { for (const [e] of lapis) e.style.transform = ''; jalan = false; return; } cx += (mx - cx) * .09; cy += (my - cy) * .09; for (const [e, a, b] of lapis) e.style.transform = `translate3d(${(cx * a).toFixed(2)}px,${(cy * b).toFixed(2)}px,0)`; if (Math.abs(mx - cx) + Math.abs(my - cy) > .004) requestAnimationFrame(halus); else jalan = false; }
+if (matchMedia('(hover:hover)').matches) addEventListener('pointermove', e => { if (tenang.matches || lambat > 14 || document.body.dataset.jendela) return; mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; if (!jalan) { jalan = true; requestAnimationFrame(halus); } }, { passive: true });
+
+/* ---------- jendela ---------- */
+const jendela = new Map(), wadah = $('#jendela'); let zz = 1, urutan = [], terakhir = [];
+const layarHp = matchMedia('(max-width:759px),(max-height:519px)'), layarPendek = matchMedia('(max-height:705px)'); M.sempit = () => layarHp.matches; /* sama persis dengan syarat di situs.css */
+/* ukuran bawaan di layar ini. Isi jendela dirancang pas untuk ukuran bawaan, lalu diperkecil atau diperbesar bersama jendelanya */
+function bawaan(J) { const W = wadah.clientWidth, H = wadah.clientHeight; return { W, H, w: Math.min(J.lebar ? 1600 : 1240, W - 48), h: Math.min(J.h || 9999, J.lebar ? 960 : 760, H - 26) }; }
+function muat(j) {
+  const { W, H, w: w0, h: h0 } = bawaan(j.J), hp = M.sempit(), L = j.letak, penuh = hp || !!j.dataset.penuh; let w = W, h = H, x = 0, y = 0;
+  if (!penuh) {
+    w = batas(L.w ?? w0, Math.max(300, w0 * .4), W - 8); h = batas(L.h ?? h0, Math.max(200, h0 * .4), H - 8);
+    x = batas(L.x ?? (W - w) / 2 + L.n * 20, 90 - w, W - 90); y = batas(L.y ?? batas((H - h) / 2 - 4 + Math.abs(L.n) * 7, 6, Math.max(6, H - h - 10)), 0, H - 50);
+  }
+  const A = penuh ? aman() : { ki: 0, ka: 0 }, k0 = layarPendek.matches ? 46 : 54, hs = hp ? 1 : batas(Math.min(w / w0, h / h0), .62, 1.15), k = Math.round(k0 * hs), s = hp ? 1 : batas(Math.min(w / w0, (h - k) / (h0 - k0)), .3, 1.4);
+  j.classList.toggle('penuh', penuh); j.s = s; Object.assign(j.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); j.style.setProperty('--hs', hs); j.style.setProperty('--k', k + 'px');
+  j.isi.style.setProperty('--vh', hp ? meja.clientHeight + 'px' : (h - k) / s + k0 + 72 + 'px'); Object.assign(j.isi.style, { width: (w - A.ki - A.ka) / s + 'px', height: (h - k) / s + 'px', transform: Math.abs(s - 1) < .002 ? 'none' : `scale(${s})` });
+}
+function depan(id) { const j = jendela.get(id); if (!j) return; j.style.zIndex = ++zz; urutan = urutan.filter(a => a !== id); urutan.push(id); tandai(); }
+function tandai() {
+  const atas = urutan.at(-1); if (atas) { document.body.dataset.jendela = urutan.length; document.body.dataset.atas = atas; } else { delete document.body.dataset.jendela; delete document.body.dataset.atas; }
+  for (const [id, J] of Object.entries(ISI.jendela)) { const st = id === atas ? 'atas' : urutan.includes(id) ? 'buka' : jendela.get(id)?.mini ? 'mini' : ''; tuts[J.tuts]?.classList.toggle('buka', st === 'atas' || st === 'buka'); tuts[J.tuts]?.classList.toggle('turun', st === 'mini'); M.bar?.tandai(id, st); }
+  M.orbit?.jeda('jendela', !!atas);
+  const bg = atas && jendela.get(atas).dataset.bagian, h = atas ? '#' + atas + (bg ? '-' + bg : '') : location.pathname + location.search; if (M.pembuka) return; /* alamat dengan # dibaca dulu setelah layar pembuka */ try { history.replaceState(null, '', h); } catch {}
+}
+M.bagian = (id, sub) => { const j = jendela.get(id); if (!j) return; j.dataset.bagian = sub; if (urutan.at(-1) === id) tandai(); };
+/* jendela tumbuh dari tutsnya, dan mengecil kembali ke sana */
+function terbang(j, el, masuk) {
+  const r = { left: j.offsetLeft, top: j.offsetTop + wadah.offsetTop, width: j.offsetWidth, height: j.offsetHeight }, q = el?.getBoundingClientRect?.(), k = q?.width ? q : { left: innerWidth / 2 - 40, top: innerHeight * .8, width: 80, height: 40 };
+  const kecil = { transform: `translate(${k.left + k.width / 2 - r.left - r.width / 2}px,${k.top + k.height / 2 - r.top - r.height / 2}px) scale(${Math.max(.03, k.width / r.width)},${Math.max(.03, k.height / r.height)})`, opacity: masuk ? .4 : .2 }, utuh = { transform: 'none', opacity: 1 };
+  return j.animate(masuk ? [kecil, utuh] : [utuh, kecil], { duration: masuk ? 320 : 230, easing: masuk ? 'cubic-bezier(.2,.85,.25,1)' : 'cubic-bezier(.5,0,.7,.4)' });
+}
+const tombolKepala = (nama, ik, k, f) => buat('button', { class: 'tuts ' + k, type: 'button', title: nama, 'aria-label': nama, onclick: f, html: ik });
+function rangka(id, J) {
+  const isi = buat('div', { class: 'isi', tabindex: '-1' }), jd = 'jd-' + id;
+  const j = buat('section', { class: `jdl w-${J.warna} i-${id}`, id: 'w-' + id, role: 'dialog', 'aria-labelledby': jd, tabindex: '-1' },
+    buat('header', {}, buat('img', { src: `img/ikon-${J.ikon}.webp`, alt: '' }), buat('h2', { id: jd }, buat('span', { class: 'laptop' }, J.judul), buat('span', { class: 'hp' }, J.menu || J.judul)),
+      tombolKepala('Kecilkan ke bar', ikon('mini'), 'putih kecilkan', () => kecilkan(id)), tombolKepala('Penuhi layar', ikon('maks'), 'putih besar', () => penuhkan(j)),
+      tombolKepala('Tutup jendela', '<span class="laptop">esc</span><span class="hp">Tutup</span>', 'pink tutup', () => tutup(id))), buat('div', { class: 'badan' }, isi), buat('div', { class: 'ubah', 'aria-hidden': 'true' }));
+  const n = jendela.size % 4; Object.assign(j, { J, isi, letak: { n: J.lebar ? 0 : n % 2 ? -Math.ceil(n / 2) : n / 2 } }); jendela.set(id, j); wadah.append(j); muat(j); gerakkan(j); j.addEventListener('pointerdown', () => { if (!j.pergi && urutan.at(-1) !== id) depan(id); }, true);
+  return j;
+}
+M.buka = (alamat, dari) => {
+  const [id, bagian] = alamat.split('/'), J = ISI.jendela[id]; if (!J) return; let j = jendela.get(id); const baru = !j, muncul = baru || j.hidden || j.pergi; dari ??= tuts[J.tuts];
+  if (baru) j = rangka(id, J);
+  else if (muncul) { j.pergi?.cancel(); j.pergi = null; j.hidden = false; j.classList.remove('pergi'); tahan(); if (!j.mini) j.letak = { n: j.letak.n }; j.mini = false; muat(j); }
+  if (M.sempit()) M.bar?.diam(); depan(id); if (bagian) { if (j.pilih) j.pilih(bagian); else j.tunda = bagian; }
+  if (muncul) { const a = M.asal(); j.dari = a && !j.contains(a) ? a : null; }
+  if (baru) isiJendela(id, j); if (muncul && !tenang.matches) terbang(j, dari, true);
+  j.focus({ preventScroll: true });
+};
+/* pertama kali dibuka: kerangkanya tampil dulu, isinya menyusul setelah gambar yang terlihat selesai dimuat */
+async function isiJendela(id, j) {
+  const isi = () => { ALAT.isi(id, j.isi, j); if (j.tunda) { j.pilih?.(j.tunda); delete j.tunda; } }; if (j.J.muat === false) return isi();
+  await MUAT.jendela(j, isi);
+}
+/* selama ada jendela yang mengecil, klik kedua dari klik ganda tidak boleh tembus ke tuts atau folder di belakangnya */
+const tahan = () => wadah.classList.toggle('tahan', [...jendela.values()].some(j => j.pergi));
+function pergi(id, ke, mini) {
+  const j = jendela.get(id); if (!j || j.hidden || j.pergi) return; urutan = urutan.filter(a => a !== id); j.mini = mini; tandai(); M.bunyi(.8);
+  const selesai = () => { j.pergi = null; j.hidden = true; j.classList.remove('pergi'); tahan(); if (mini) M.bar?.sentuh(id); }; if (tenang.matches) selesai(); else { j.classList.add('pergi'); const a = j.pergi = terbang(j, ke, false); a.onfinish = selesai; tahan(); }
+  const w = jendela.get(urutan.at(-1)); M.fokus(j.dari && (!w || w.contains(j.dari)) ? j.dari : w);
+}
+const tutup = id => { const j = jendela.get(id); delete j?.dataset.penuh; pergi(id, tuts[ISI.jendela[id].tuts], false); }, kecilkan = id => pergi(id, M.bar?.tuts(id) || tuts[ISI.jendela[id].tuts], true);
+const tutupAtas = () => { const id = urutan.at(-1); if (id) tutup(id); };
+M.kecilkan = kecilkan; M.atas = () => urutan.at(-1); M.terbuka = id => urutan.includes(id);
+/* tombol logo: semua jendela turun ke bar, tekan lagi untuk mengembalikannya */
+M.meja = () => {
+  if (urutan.length) { terakhir = [...urutan]; for (const id of terakhir) kecilkan(id); return; }
+  const L = terakhir.filter(id => jendela.get(id)?.mini); terakhir = []; if (L.length) for (const id of L) M.buka(id, M.bar?.tuts(id)); else M.ketik();
+};
+function penuhkan(j) { if (M.sempit()) return; if (j.dataset.penuh) delete j.dataset.penuh; else j.dataset.penuh = 1; const b = $('.besar', j), p = !!j.dataset.penuh; b.innerHTML = ikon(p ? 'normal' : 'maks'); b.title = p ? 'Kembalikan ukuran' : 'Penuhi layar'; b.setAttribute('aria-label', b.title); muat(j); }
+function gerakkan(j) {
+  const kepala = $('header', j), sudut = $('.ubah', j); let a = null;
+  const mulai = (ev, jenis) => { if (ev.button || M.sempit() || ev.target.closest('button') || j.dataset.penuh) return; a = { jenis, x: ev.clientX, y: ev.clientY, l: j.offsetLeft, t: j.offsetTop, w: j.offsetWidth, h: j.offsetHeight }; ev.currentTarget.setPointerCapture(ev.pointerId); };
+  const gerak = ev => { if (!a) return; const dx = ev.clientX - a.x, dy = ev.clientY - a.y; Object.assign(j.letak, { x: a.l, y: a.t }, a.jenis === 'geser' ? { x: a.l + dx, y: a.t + dy } : { w: a.w + dx, h: a.h + dy }); muat(j); };
+  const usai = () => { a = null; };
+  kepala.addEventListener('pointerdown', e => mulai(e, 'geser')); sudut.addEventListener('pointerdown', e => mulai(e, 'ubah'));
+  for (const e of [kepala, sudut]) { e.addEventListener('pointermove', gerak); e.addEventListener('pointerup', usai); e.addEventListener('pointercancel', usai); }
+  kepala.addEventListener('dblclick', e => { if (!e.target.closest('button')) penuhkan(j); });
+}
+
+/* ---------- mengetik di keyboard asli ---------- */
+const nama = e => { if (e.key.length === 1) return e.key === ' ' ? 'Space' : e.key.toUpperCase(); if (e.key === 'CapsLock') return 'Caps'; if (e.key === 'Control') return 'Ctrl'; if (e.code === 'ShiftRight') return 'Shift2'; return e.key; };
+addEventListener('keydown', e => {
+  if (e.ctrlKey && e.key !== 'Control' || e.metaKey && e.key !== 'Meta' || e.altKey && e.key !== 'Alt') return; const id = nama(e), di = e.target.closest?.('button,a,input,select,textarea'), ketik = e.target.closest?.('input:not([type=range]),textarea');
+  if (ketik) return; if (!e.repeat) tekan(id);
+  if (e.key === 'Escape') { if (!ALAT.tutupBesar?.()) tutupAtas(); return; }
+  if (ALAT.tombolBesar(e)) return;
+  if (e.repeat && KE[id]) return;
+  const atas = jendela.get(urutan.at(-1)); if (/^Arrow/.test(e.key) && atas?.panah && !(di && di.matches('input,[role=tab]'))) { if (atas.panah(e.key) !== false) e.preventDefault(); return; }
+  /* tombol yang sedang difokus dipencet seperti biasa hanya untuk pengunjung Tab, atau di dalam jendela milik tuts itu sendiri */
+  if (di && (id === 'Space' || id === 'Enter') && (lewatTab || KE[id] === urutan.at(-1) && atas.contains(di))) return;
+  if (KE[id]) { e.preventDefault(); di?.blur(); if (M.pembuka) M.antre = KE[id]; else M.buka(KE[id], tuts[id]); }
+});
+addEventListener('keyup', e => lepas(nama(e))); addEventListener('blur', () => { for (const id in tuts) lepas(id); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-buka]'); if (b) { M.bunyi(); M.buka(b.dataset.buka, b); } });
+
+/* ---------- keyboard mengetik namanya sendiri ---------- */
+const huruf = $$('h1 [data-h]', sapa); let mengetik = false;
+M.ketik = async () => {
+  if (mengetik || tenang.matches || mode !== 'kb') return; mengetik = true;
+  for (const e of huruf) { if (urutan.length) break; const id = e.dataset.h; tekan(id, true); e.classList.add('lompat1'); await jeda(105); lepas(id); e.classList.remove('lompat1'); await jeda(45); }
+  mengetik = false;
+};
+M.bukaHash = () => { const h = decodeURIComponent(location.hash.slice(1)), id = h.split('-')[0]; if (ISI.jendela[id] && urutan.at(-1) !== id) M.buka(h.replace('-', '/')); return !!ISI.jendela[id]; };
+addEventListener('hashchange', M.bukaHash); addEventListener('resize', atur);
+/* di iPhone ukuran layar kadang baru benar sesaat setelah HP selesai diputar */
+let putaran = 0; new ResizeObserver(() => { cancelAnimationFrame(putaran); putaran = requestAnimationFrame(atur); }).observe(meja);
+})();
