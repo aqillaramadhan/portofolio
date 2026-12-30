@@ -52,16 +52,18 @@ M.suara = v => { if (v == null) return suara; suara = v; simpan.set('suara', v ?
 /* ---------- keyboard ---------- */
 const meja = $('#meja'), sapa = $('#sapa'), alas = $('#lapisKeyboard').appendChild(buat('div', { id: 'alas' })), KE = {}; for (const [id, j] of Object.entries(ISI.jendela)) KE[j.tuts] = id;
 $('.sub', sapa).textContent = ISI.sapa.sub.replace(/ (\S+)$/, '\u00a0$1'); /* kata terakhir tidak boleh turun sendirian */
-let mode = '', tuts = {}, dunia;
+let mode = '', tuts = {}, sela = new Map(), dunia;
 const tulisan = (id, j) => id === 'Space' ? ikon('papan') + '<span>Buka slide portofolio</span>' : id === 'Enter' ? ikon('masuk') + `<span>${j.judul}</span>` : `<b>${id}</b><span>${j.menu || j.judul}</span>`;
+/* satu potongan gambar tuts tertekan: kotaknya pada keyboard, lalu letaknya di gambar "-turun" */
+const potongan = (tag, [x0, y0, x1, y1, sx, sy], ox = 0, oy = 0) => buat(tag, { style: `left:${x0 - ox}px;top:${y0 - oy}px;width:${x1 - x0}px;height:${y1 - y0}px;background-image:url(img/${mode}-turun.webp);background-position:-${sx}px -${sy}px` });
 function bangun(m) {
-  mode = m; document.body.dataset.mode = m; tuts = {}; $('.petunjuk', sapa).textContent = m === 'kb' ? ISI.sapa.petunjuk : ISI.sapa.petunjukHp;
+  mode = m; document.body.dataset.mode = m; tuts = {}; sela.clear(); $('.petunjuk', sapa).textContent = m === 'kb' ? ISI.sapa.petunjuk : ISI.sapa.petunjukHp;
   const T = TUTS[m]; dunia?.remove();
   dunia = buat('div', { id: 'dunia', style: `width:${T.W}px;height:${T.H}px` }, buat('img', { class: 'dasar', src: `img/${m}.webp`, alt: '', width: T.W, height: T.H - T.atas, style: `top:${T.atas}px` }));
-  for (const [id, [x0, y0, x1, y1, a0, b0, a1, b1, sx, sy]] of Object.entries(T.tuts)) {
+  for (const [id, [x0, y0, x1, y1, ...turun]] of Object.entries(T.tuts)) {
     const j = ISI.jendela[KE[id]], g = T.geser?.[id];
     const e = buat(j ? 'button' : 'span', { class: 'k' + (j ? ' utama t-' + j.warna : ''), style: `left:${x0}px;top:${y0}px;width:${x1 - x0}px;height:${y1 - y0}px`, 'aria-label': j ? `Buka ${j.judul}` : null, title: j && m === 'kb' ? `${j.judul} (tekan ${id === 'Space' ? 'spasi' : id})` : null, 'aria-hidden': j ? null : 'true' },
-      buat('i', { style: `left:${a0 - x0}px;top:${b0 - y0}px;width:${a1 - a0}px;height:${b1 - b0}px;background-image:url(img/${m}-tekan.webp);background-position:-${sx}px -${sy}px` }),
+      potongan('i', turun, x0, y0),
       j && g ? buat('span', { class: 'tl tl-' + KE[id], style: `--dx:${g[0]}px;--dy:${g[1]}px`, html: tulisan(id, j) }) : null, j ? buat('em', { class: 'lampu' }) : null);
     tuts[id] = e; dunia.append(e);
     e.addEventListener('pointerdown', ev => { if (ev.button) return; tekan(id); const lp = () => { lepas(id); removeEventListener('pointerup', lp); removeEventListener('pointercancel', lp); }; addEventListener('pointerup', lp); addEventListener('pointercancel', lp); });
@@ -69,8 +71,13 @@ function bangun(m) {
   }
   $('#lapisKeyboard').prepend(dunia); tandai();
 }
-function tekan(id, diam) { const e = tuts[id]; if (!e || e.classList.contains('t')) return; e.classList.add('t'); if (id === 'Enter' && mode === 'kb') M.orbit?.foto.classList.add('t'); if (!diam) M.bunyi(id === 'Space' || id === 'Enter' ? 1.25 : 1); }
-function lepas(id) { tuts[id]?.classList.remove('t'); if (id === 'Enter') M.orbit?.foto.classList.remove('t'); }
+/* dua tuts bersebelahan yang turun bersamaan: di tempat tuts yang satu terlihat dinding tuts yang lain, jadi bagian itu ikut diganti */
+function sambung() {
+  const ya = id => tuts[id]?.matches('.t,.buka');
+  for (const s of TUTS[mode].sela) { const [a, b, ...p] = s, dua = ya(a) && ya(b); if (dua && !sela.has(s)) { const e = potongan('u', p); dunia.append(e); e.offsetWidth; sela.set(s, e); } sela.get(s)?.classList.toggle('ya', dua); }
+}
+function tekan(id, diam) { const e = tuts[id]; if (!e || e.classList.contains('t')) return; e.classList.add('t'); sambung(); if (id === 'Enter' && mode === 'kb') M.orbit?.foto.classList.add('t'); if (!diam) M.bunyi(id === 'Space' || id === 'Enter' ? 1.25 : 1); }
+function lepas(id) { if (!tuts[id]?.classList.contains('t')) return; tuts[id].classList.remove('t'); sambung(); if (id === 'Enter') M.orbit?.foto.classList.remove('t'); }
 
 /* ---------- tata letak mengikuti ukuran layar ---------- */
 /* daerah aman di iPhone: poni di kiri kanan saat dimiringkan, garis di bawah. Nilainya 0 di layar lain */
@@ -149,7 +156,7 @@ function muat(j) {
 function depan(id) { const j = jendela.get(id); if (!j) return; j.style.zIndex = ++zz; urutan = urutan.filter(a => a !== id); urutan.push(id); tandai(); }
 function tandai() {
   const atas = urutan.at(-1); if (atas) { document.body.dataset.jendela = urutan.length; document.body.dataset.atas = atas; } else { delete document.body.dataset.jendela; delete document.body.dataset.atas; } tepi();
-  for (const [id, J] of Object.entries(ISI.jendela)) { const st = id === atas ? 'atas' : urutan.includes(id) ? 'buka' : jendela.get(id)?.mini ? 'mini' : ''; tuts[J.tuts]?.classList.toggle('buka', st === 'atas' || st === 'buka'); tuts[J.tuts]?.classList.toggle('turun', st === 'mini'); M.bar?.tandai(id, st); }
+  for (const [id, J] of Object.entries(ISI.jendela)) { const st = id === atas ? 'atas' : urutan.includes(id) ? 'buka' : jendela.get(id)?.mini ? 'mini' : ''; tuts[J.tuts]?.classList.toggle('buka', st === 'atas' || st === 'buka'); tuts[J.tuts]?.classList.toggle('turun', st === 'mini'); M.bar?.tandai(id, st); } sambung();
   M.orbit?.jeda('jendela', !!atas);
   const bg = atas && jendela.get(atas).dataset.bagian, h = atas ? '#' + atas + (bg ? '-' + bg : '') : location.pathname + location.search; if (M.pembuka) return; /* alamat dengan # dibaca dulu setelah layar pembuka */ try { history.replaceState(null, '', h); } catch {}
 }

@@ -46,7 +46,7 @@ MEJA.siapkan = id => { for (const s of AWAL[id] || []) ambil(s); };
 MEJA.pembuka = true;
 (async () => {
   const P = $('#pembuka'), H = $$('.enam b', P), S = $('.spasi', P), t0 = performance.now(); MEJA.atur();
-  const kb = document.body.dataset.mode === 'kb', perlu = (kb ? ['kb', 'kb-tekan', 'latar', 'aqill-duduk'] : ['pad', 'pad-tekan', 'latar-hp', 'aqill-berdiri']).map(n => `img/${n}.webp`), G = [...perlu, ...$$('#orbit .map img').map(i => i.getAttribute('src'))]; let n = 0, p = 0;
+  const kb = document.body.dataset.mode === 'kb', perlu = (kb ? ['kb', 'kb-turun', 'latar', 'aqill-duduk'] : ['pad', 'pad-turun', 'latar-hp', 'aqill-berdiri']).map(n => `img/${n}.webp`), G = [...perlu, ...$$('#orbit .map img').map(i => i.getAttribute('src'))]; let n = 0, p = 0;
   const tugas = [document.fonts?.ready, ...G.map(ambil)].map(t => Promise.resolve(t).then(() => { n++; })), semua = Promise.race([Promise.all(tugas), jeda(7000)]).then(() => { n = tugas.length; });
   let dulu = false; try { dulu = !!sessionStorage.getItem('sudah'); sessionStorage.setItem('sudah', '1'); } catch {} const minimal = tenang.matches ? 0 : dulu ? 350 : 1100;
   /* angka yang tampil tidak pernah mundur dan tidak mendahului waktu minimal */

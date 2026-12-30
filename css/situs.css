@@ -72,8 +72,8 @@ body[data-atas]{background-color:var(--gading)}body[data-atas=slide]{background-
 #dunia .dasar{left:0;pointer-events:none}
 .k{position:absolute;border:0;padding:0;background:none;pointer-events:auto;cursor:pointer;touch-action:manipulation;border-radius:26px}
 .k:focus-visible{outline:7px solid #fff;outline-offset:-4px;border-radius:34px;box-shadow:0 0 0 12px var(--biru)}
-.k i{position:absolute;opacity:0;transition:opacity .09s linear;pointer-events:none;background-repeat:no-repeat}
-.k.t i,.k.buka i{opacity:1;transition-duration:.03s}
+.k i,#dunia u{position:absolute;opacity:0;transition:opacity .09s linear;pointer-events:none;background-repeat:no-repeat}
+.k.t i,.k.buka i,#dunia u.ya{opacity:1;transition-duration:.03s}
 .tl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:var(--kecil);font-weight:600;line-height:1;letter-spacing:-.01em;white-space:nowrap;color:var(--navy);pointer-events:none;transition:transform .07s}
 .tl b{font-size:var(--besar);font-weight:800;line-height:.92}.t-biru .tl{color:var(--gading)}
 .k.t .tl,.k.buka .tl{transform:translate(var(--dx),var(--dy)) scale(.971)}
