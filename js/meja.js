@@ -82,8 +82,8 @@ function atur() {
     /* kotak = bagian gambar yang berisi delapan tuts, dipotong tepat di celah antar tuts, lalu diberi rangka */
     const [a0, b0, a1, b1] = [674, 50, 1724, 828], t = 28; const ha = h - A.ba * .6, wa = w - A.ki - A.ka; U = Math.min((ha - B - 24) / (b1 - b0 + t * 2), wa * .5 / (a1 - a0 + t * 2)); const lp = (a1 - a0 + t * 2) * U, tp = (b1 - b0 + t * 2) * U, px = w - lp - Math.max(14, Math.min(wa * .03, 40), A.ka), py = B + (ha - B - tp) / 2 - 2;
     x = px + (t - a0) * U; y = py + (t - b0) * U; alas.style.cssText = `left:${px}px;top:${py}px;width:${lp}px;height:${tp}px;--u:${U}`;
-    const kiri = Math.max(16, Math.min(wa * .03, 40), A.ki), lebar = px - kiri - 12, f = batas(Math.min(lebar / 14.4, (h - B) * .125), 19.5, 46);
-    sapa.style.cssText = `left:${kiri}px;top:${B + f * .42}px;width:${lebar}px`; S[0].style.fontSize = f + 'px'; S[1].style.fontSize = batas(lebar / 22.5, 13, 19) + 'px'; S[2].hidden = true;
+    const kiri = Math.max(16, Math.min(wa * .03, 40), A.ki), lebar = px - kiri - 12, f = batas(Math.min(lebar / 14.6, (h - B) * .125), 17.5, 46);
+    sapa.style.cssText = `left:${kiri}px;top:${B + f * .42}px;width:${lebar}px`; S[0].style.fontSize = f + 'px'; S[1].style.fontSize = batas(lebar / 22.5, 12, 19) + 'px'; S[2].hidden = true;
     const ruang = h - (B + f * .42 + sapa.offsetHeight) - 6, tinggi = batas(ruang / .56, 120, 700), lebarFoto = tinggi * (M.orbit?.berdiri || .5), F = batas(ruang * .36, 46, 104), cx = kiri + lebar / 2;
     M.orbit?.atur({ mode: m, foto: [cx - lebarFoto / 2, h - ruang, lebarFoto, tinggi], potong: Math.max(0, tinggi - ruang - 2), F, cx, cy: h - ruang + tinggi * .262, rx: Math.min(lebar / 2 - F * .5, F * 2.6), ry: F * .42 });
   } else {
