@@ -59,7 +59,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}a{color:var(--biru
 /* Meja: latar, keyboard, foto */
 #meja{position:fixed;inset:0;overflow:hidden;background:#F2AE35;padding:0 var(--kanan) var(--dasar) var(--kiri)} /* jarak dalamnya hanya dibaca meja.js */
 /* HP tegak: Safari mewarnai daerah di belakang bar alamatnya dengan warna latar halaman, jadi disamakan dengan dasar keyboardnya */
-@media (orientation:portrait) and (max-width:999px){body,#meja{background-color:#0B1550}#lapisKeyboard::after{content:"";position:absolute;left:0;right:0;bottom:0;height:16px;background:linear-gradient(rgba(11,21,80,0),#0B1550 10px);transform:translateZ(91px)}
+@media (orientation:portrait) and (max-width:999px){body,#meja{background-color:#0B1550}#lapisKeyboard::after{content:"";position:absolute;z-index:3;left:0;right:0;bottom:0;height:16px;background:linear-gradient(rgba(11,21,80,0),#0B1550 10px);transform:translateZ(91px)}
 /* selama ada jendela, warnanya ikut jendela itu */
 body[data-atas]{background-color:var(--gading)}body[data-atas=slide]{background-color:#0F153B}body[data-atas=desain]{background-color:#F3EEE0}}
 .lapis{position:absolute;inset:0;will-change:transform;pointer-events:none}
