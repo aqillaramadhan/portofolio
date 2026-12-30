@@ -1,8 +1,10 @@
 # Website portofolio Muhammad Aqilla Ramadhan
 
-![Layar depan website: nama, keyboard 3D, dan foto yang dikelilingi folder karya](img/pratinjau.jpg)
+[![Layar depan website: nama, keyboard 3D, dan foto yang dikelilingi folder karya](img/pratinjau.jpg)](https://aqillaramadhan.vercel.app)
 
 Portofolio interaktif bertema meja kerja. Keyboard 3D-nya bisa ditekan, dan setiap tuts membuka jendela berisi proyek, riset, desain, atau pengalaman saya.
+
+**[Buka websitenya](https://aqillaramadhan.vercel.app)**
 
 ## Isi tiap tuts
 
