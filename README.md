@@ -6,6 +6,13 @@ Portofolio interaktif bertema meja kerja. Keyboard 3D-nya bisa ditekan, dan seti
 
 **[Buka websitenya](https://aqillaramadhan.vercel.app)**
 
+<p align="center">
+  <img src="img/pratinjau-proyek.jpg" width="74%" alt="Jendela proyek kuliah di laptop: grafik riset TikTok yang bisa digeser, lengkap dengan hasilnya">
+  <img src="img/pratinjau-hp.jpg" width="24%" alt="Layar depan di HP: nama, foto yang dikelilingi folder karya, dan delapan tuts besar">
+  <br>
+  <sub>Kiri: jendela proyek di laptop. Kanan: layar depan di HP.</sub>
+</p>
+
 ## Isi tiap tuts
 
 | Tuts | Jendela | Isi |
