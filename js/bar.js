@@ -2,7 +2,7 @@
 MEJA.bar = (() => {
 const { $, buat, jeda } = MEJA, nav = $('#bar nav'), T = {}; let siap = false;
 for (const [id, J] of Object.entries(ISI.jendela)) {
-  T[id] = buat('button', { class: 'cap ' + J.warna, type: 'button', title: J.judul, 'aria-expanded': 'false', onclick: () => { MEJA.bunyi(); if (MEJA.atas() === id) MEJA.kecilkan(id); else MEJA.buka(id, T[id]); } }, buat('span', {}, J.menu || J.judul), buat('i', { class: 'lampu' }));
+  T[id] = buat('button', { class: 'cap ' + J.warna, type: 'button', 'data-sekali': true, title: J.judul, 'aria-expanded': 'false', onclick: () => { MEJA.bunyi(); if (MEJA.atas() === id) MEJA.kecilkan(id); else MEJA.buka(id, T[id]); } }, buat('span', {}, J.menu || J.judul), buat('i', { class: 'lampu' }));
   T[id].addEventListener('pointerenter', () => MEJA.siapkan?.(id)); nav.append(T[id]);
 }
 /* lampu menyala = jendelanya terbuka atau sedang dikecilkan. tuts tertekan = jendela yang paling depan */
@@ -17,12 +17,14 @@ tSuara.addEventListener('click', () => suara(!MEJA.suara())); suara();
 /* jam mengikuti waktu di perangkat pengunjung, tiap angka satu tuts kecil */
 const jam = $('#jam'), D = [0, 1, 2, 3].map(() => buat('b')), dua = n => String(n).padStart(2, '0'); jam.append(D[0], D[1], buat('i', { 'aria-hidden': 'true' }), D[2], D[3]); jam.setAttribute('role', 'img');
 const pukul = (d = new Date()) => `${dua(d.getHours())}.${dua(d.getMinutes())}`;
+let jadwal = 0;
 function detik() {
   const d = new Date(), s = dua(d.getHours()) + dua(d.getMinutes()); D.forEach((e, i) => { if (e.textContent === s[i]) return; const awal = !e.textContent; e.textContent = s[i]; if (!awal) { e.classList.add('ketuk'); setTimeout(() => e.classList.remove('ketuk'), 160); } });
   try { jam.title = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d); } catch {} jam.setAttribute('aria-label', `Pukul ${pukul(d)}`);
-  if (siap) ingatkan(); setTimeout(detik, 60050 - d.getSeconds() * 1000 - d.getMilliseconds());
+  if (siap) ingatkan(); clearTimeout(jadwal); jadwal = setTimeout(detik, 60050 - d.getSeconds() * 1000 - d.getMilliseconds());
 }
-detik(); document.addEventListener('visibilitychange', () => { if (!document.hidden) { const s = pukul().replace('.', ''); D.forEach((e, i) => { e.textContent = s[i]; }); } });
+/* laptop yang baru dibuka lagi atau tab yang baru dilihat lagi langsung menampilkan jam yang benar */
+detik(); document.addEventListener('visibilitychange', () => { if (!document.hidden) detik(); }); for (const n of ['focus', 'pageshow']) addEventListener(n, detik);
 
 /* baterai: hanya tampil kalau browsernya mau memberi tahu (Chrome, Edge, dan sejenisnya) */
 const kotak = $('#baterai'), sel = [0, 1, 2, 3, 4].map(() => buat('i')), persen = buat('b'), petir = buat('span', { class: 'petir', html: ikon('petir') }); kotak.append(buat('span', { class: 'sel' }, ...sel, petir), persen); let B = null;
@@ -47,7 +49,7 @@ balon.addEventListener('pointerenter', () => clearTimeout(tm)); balon.addEventLi
 addEventListener('resize', () => { if (!balon.hidden) letak(); });
 /* baterai rendah dan sudah lewat tengah malam sekaligus = telur paskah. Ia tetap muncul walaupun salah satu pengingatnya sudah pernah tampil */
 function ingatkan() {
-  const d = new Date(), rendah = !!B && !B.charging && B.level < .3, malam = d.getHours() < 5, k = rendah && malam ? 'keduanya' : rendah ? 'baterai' : malam ? 'malam' : ''; if (!k || ingat(k) || $('#besar:not([hidden])')) return;
+  const d = new Date(), rendah = !!B && !B.charging && B.level < .3, malam = d.getHours() < 5, k = rendah && malam ? 'keduanya' : rendah ? 'baterai' : malam ? 'malam' : ''; if (!k || ingat(k) || document.hidden || $('#besar:not([hidden])')) return; /* di tab yang tidak sedang dilihat, pengingatnya menunggu */
   for (const a of k === 'keduanya' ? [k, 'baterai', 'malam'] : [k]) catat(a); pesan(k, ISI.pesan[k].replace('%j', pukul(d)).replace('%b', B ? Math.round(B.level * 100) : ''));
 }
 return { tuts: id => T[id].offsetParent ? T[id] : null, tandai, sentuh, mulai: async () => { await Promise.race([cari, jeda(600)]); siap = true; await jeda(1500); ingatkan(); }, ingatkan, diam: tutup };

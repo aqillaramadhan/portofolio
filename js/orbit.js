@@ -28,15 +28,23 @@ function letakkan(u) {
 }
 const jeda = (k, v) => { if (v === alasan.has(k)) return; v ? alasan.add(k) : alasan.delete(k); terapkan(); };
 const putar = d => { for (const p of gerak) for (const a of p) a.currentTime = LAMA * 50 + ((a.currentTime + d) % LAMA + LAMA) % LAMA; };
-/* menyeret satu folder memutar semuanya, dan putarannya masih meluncur sebentar setelah dilepas */
+/* menyeret satu folder memutar semuanya, dan putarannya masih meluncur sebentar setelah dilepas.
+   Geraknya dibaca dari seluruh halaman, jadi seretan yang dilepas di luar foldernya tetap selesai */
 folder.forEach((e, n) => {
   e.addEventListener('pointerenter', ev => { if (ev.pointerType === 'mouse') jeda('kursor', true); MEJA.siapkan?.('desain'); }); e.addEventListener('pointerleave', () => jeda('kursor', false)); e.addEventListener('focus', () => { if (e.matches(':focus-visible')) jeda('fokus', true); }); e.addEventListener('blur', () => jeda('fokus', false)); e.addEventListener('dragstart', ev => ev.preventDefault());
-  e.addEventListener('pointerdown', ev => { if (ev.button) return; const a = (gerak[n][0].currentTime % LAMA) / LAMA * Math.PI * 2; seret = { x: ev.clientX, x0: ev.clientX, t: ev.timeStamp, v: 0, arah: Math.sin(a) >= -.15 ? -1 : 1 }; geser = false; cancelAnimationFrame(luncur); jeda('seret', true); });
-  e.addEventListener('pointermove', ev => { if (!seret) return; if (!geser && Math.abs(ev.clientX - seret.x0) < 6) return; if (!geser) { geser = true; e.setPointerCapture(ev.pointerId); orbit.classList.add('seret'); } const d = (ev.clientX - seret.x) * seret.arah * LAMA / (Math.PI * 2 * ukuran.rx); putar(d); const dt = Math.max(1, ev.timeStamp - seret.t); seret.v = seret.v * .6 + d / dt * .4; seret.x = ev.clientX; seret.t = ev.timeStamp; });
-  const usai = ev => { if (!seret) return; let v = ev.timeStamp - seret.t < 90 ? batas(seret.v, -40, 40) : 0, lalu = performance.now(); seret = null; orbit.classList.remove('seret'); const l = t => { const dt = Math.min(40, t - lalu); lalu = t; putar(v * dt); v *= .94 ** (dt / 16); if (Math.abs(v) > 1.2) luncur = requestAnimationFrame(l); else jeda('seret', false); }; if (geser && !tenang.matches && Math.abs(v) > 1.2) luncur = requestAnimationFrame(l); else jeda('seret', false); };
-  e.addEventListener('pointerup', usai); e.addEventListener('pointercancel', usai);
+  e.addEventListener('pointerdown', ev => { if (ev.button || seret && !ev.isPrimary) return; const a = (gerak[n][0].currentTime % LAMA) / LAMA * Math.PI * 2; seret = { e, id: ev.pointerId, x: ev.clientX, x0: ev.clientX, t: ev.timeStamp, v: 0, arah: Math.sin(a) >= -.15 ? -1 : 1 }; geser = false; cancelAnimationFrame(luncur); jeda('seret', true); });
   e.addEventListener('click', ev => { if (geser) { ev.stopPropagation(); ev.preventDefault(); geser = false; } }, true);
 });
+const usai = ev => {
+  if (!seret || ev.pointerId !== seret.id) return; let v = ev.timeStamp - seret.t < 90 ? batas(seret.v, -40, 40) : 0, lalu = performance.now(); seret = null; orbit.classList.remove('seret');
+  const l = t => { const dt = Math.min(40, t - lalu); lalu = t; putar(v * dt); v *= .94 ** (dt / 16); if (Math.abs(v) > 1.2) luncur = requestAnimationFrame(l); else jeda('seret', false); };
+  if (geser && !tenang.matches && Math.abs(v) > 1.2) luncur = requestAnimationFrame(l); else jeda('seret', false); if (geser) setTimeout(() => { geser = false; }, 80); /* klik yang menyusul setelah seretan diabaikan */
+};
+addEventListener('pointermove', ev => {
+  if (!seret || ev.pointerId !== seret.id) return; if (!ev.buttons) return usai(ev); if (!geser && Math.abs(ev.clientX - seret.x0) < 6) return; if (!geser) { geser = true; seret.e.setPointerCapture(ev.pointerId); orbit.classList.add('seret'); }
+  const d = (ev.clientX - seret.x) * seret.arah * LAMA / (Math.PI * 2 * ukuran.rx); putar(d); const dt = Math.max(1, ev.timeStamp - seret.t); seret.v = seret.v * .6 + d / dt * .4; seret.x = ev.clientX; seret.t = ev.timeStamp;
+});
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, usai);
 if (tenang.matches) alasan.add('tenang'); tenang.addEventListener?.('change', () => jeda('tenang', tenang.matches));
 /* perbandingan lebar dan tinggi foto berdiri, dari ukuran berkasnya */
 return { e: orbit, foto, folder, atur, jeda, putar, alasan, berdiri: .7609 };

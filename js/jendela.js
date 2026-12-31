@@ -4,11 +4,11 @@ const { A, nada } = ALAT, buat = (...a) => MEJA.buat(...a), tampil = (e, v) => {
 const pergi = (alamat, teks) => buat('button', { class: 'tautan', 'data-buka': alamat }, teks);
 const luar = (url, teks) => buat('a', { class: 'tautan', href: url, target: '_blank', rel: 'noopener' }, teks);
 const bulat = (n, label, f, k = '') => buat('button', { class: 'tuts putih bulat ' + k, 'aria-label': label, title: label, onclick: () => { nada(.7); f(); }, html: ikon(n) });
-/* deretan yang digeser ke samping: roda tetikus dan seret ikut dipakai */
-const geserSamping = el => {
+/* deretan yang digeser ke samping: roda tetikus dan seret ikut dipakai. segala = boleh digeser naik turun juga */
+const geserSamping = (el, segala) => {
   el.addEventListener('wheel', e => { if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; const m = el.scrollWidth - el.clientWidth; if (m < 4 || e.deltaY < 0 && el.scrollLeft < 1 || e.deltaY > 0 && el.scrollLeft > m - 1) return; e.preventDefault(); el.scrollBy({ left: e.deltaY * 1.4, behavior: 'instant' }); }, { passive: false });
-  let a = null; el.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button) return; a = { x: e.clientX, s: el.scrollLeft, g: false, k: MEJA.skala(el) }; });
-  el.addEventListener('pointermove', e => { if (!a) return; const d = e.clientX - a.x; if (!a.g && Math.abs(d) > 6) { a.g = true; el.classList.add('seret'); el.setPointerCapture(e.pointerId); } if (a.g) el.scrollLeft = a.s - d / a.k; });
+  let a = null; el.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button) return; a = { x: e.clientX, y: e.clientY, s: el.scrollLeft, t: el.scrollTop, g: false, k: MEJA.skala(el) }; });
+  el.addEventListener('pointermove', e => { if (!a) return; if (!e.buttons) return usai(); const d = e.clientX - a.x, v = segala ? e.clientY - a.y : 0; if (!a.g && Math.hypot(d, v) > 6) { a.g = true; el.classList.add('seret'); el.setPointerCapture(e.pointerId); } if (a.g) { el.scrollLeft = a.s - d / a.k; if (segala) el.scrollTop = a.t - v / a.k; } });
   const usai = () => { if (a?.g) { el.classList.remove('seret'); el.dataset.baru = 1; setTimeout(() => delete el.dataset.baru, 60); } a = null; }; el.addEventListener('pointerup', usai); el.addEventListener('pointercancel', usai);
   el.addEventListener('click', e => { if (el.dataset.baru) { e.preventDefault(); e.stopPropagation(); } }, true); el.addEventListener('dragstart', e => e.preventDefault());
 };
@@ -62,23 +62,15 @@ const PASANGAN = [null, 'profil', 'kuliah', 'kuliah/tiktok', 'lomba', 'lomba/glo
 function slide(isi, j) {
   const S = ISI.slide, no = n => String(n + 1).padStart(2, '0'); let i = -1; const layar = buat('div', { class: 'layar' }), gambar = MUAT.bingkai({}, layar), nm = buat('p', { class: 'nama' }), alih = buat('button', { class: 'tautan' }, 'Buka versi interaktifnya'), berkas = n => `img/slide-${no(n)}.webp`;
   const strip = buat('div', { class: 'strip', role: 'group', 'aria-label': 'Semua slide' }, ...S.judul.map((t, n) => buat('button', { class: 'mini', 'aria-label': `Slide ${n + 1}, ${t}`, title: t, onclick: () => { nada(.7); pilih(n); } }, buat('img', { src: `img/slide-${no(n)}-mini.webp`, alt: '', width: 240, height: 135, loading: 'lazy' }))));
-  const pilih = n => { if (n < 0 || n >= S.jumlah || n === i) return; i = n; gambar.tukar(berkas(n), `img/slide-${no(n)}-mini.webp`, `Slide ${n + 1}: ${S.judul[n]}`, [n + 1 < S.jumlah && berkas(n + 1), n > 0 && berkas(n - 1)]); nm.replaceChildren(buat('b', {}, `${n + 1} / ${S.jumlah}`), ' ' + S.judul[n]); kr.disabled = n === 0; kn.disabled = n === S.jumlah - 1; [...strip.children].forEach((b, q) => b.setAttribute('aria-pressed', q === n)); const b = strip.children[n]; strip.scrollTo({ left: b.offsetLeft - strip.clientWidth / 2 + b.offsetWidth / 2, top: b.offsetTop - strip.clientHeight / 2 + b.offsetHeight / 2, behavior: halus() }); tampil(alih, !!PASANGAN[n]); alih.dataset.buka = PASANGAN[n] || ''; };
+  const pilih = n => { if (!(n >= 0 && n < S.jumlah) || n === i) return; i = n; gambar.tukar(berkas(n), `img/slide-${no(n)}-mini.webp`, `Slide ${n + 1}: ${S.judul[n]}`, [n + 1 < S.jumlah && berkas(n + 1), n > 0 && berkas(n - 1)]); nm.replaceChildren(buat('b', {}, `${n + 1} / ${S.jumlah}`), ' ' + S.judul[n]); kr.disabled = n === 0; kn.disabled = n === S.jumlah - 1; [...strip.children].forEach((b, q) => b.setAttribute('aria-pressed', q === n)); const b = strip.children[n]; strip.scrollTo({ left: b.offsetLeft - strip.clientWidth / 2 + b.offsetWidth / 2, top: b.offsetTop - strip.clientHeight / 2 + b.offsetHeight / 2, behavior: halus() }); tampil(alih, !!PASANGAN[n]); alih.dataset.buka = PASANGAN[n] || ''; };
   const kr = bulat('kiri', 'Slide sebelumnya', () => pilih(i - 1), 'kr'), kn = bulat('kanan', 'Slide berikutnya', () => pilih(i + 1), 'kn'), luas = () => ALAT.besar(S.judul.map((t, n) => ({ src: berkas(n), samar: `img/slide-${no(n)}-mini.webp`, nama: `Slide ${n + 1}, ${t}`, lebar: true })), i, n => pilih(n));
-  const unduh = buat('div', { class: 'unduh' }), kabar = buat('p', { class: 'kabar', role: 'status' }), muka = t => ikon('unduh') + `<span><b>${t}</b><small>${S.jumlah} halaman, ${S.ukuran}</small></span>`;
-  /* di situs yang sudah di-hosting PDF-nya diunduh langsung. Di pratinjau Claude, berkasnya disimpan lewat izin unduhan */
-  const ambilPdf = async maju => { const r = await fetch(S.pratinjau); if (!r.ok) throw { code: r.status }; const T = +r.headers.get('content-length') || 14.1e6; if (!r.body?.getReader) return r.blob(); const b = r.body.getReader(), P = []; let n = 0; for (;;) { const { done, value } = await b.read(); if (done) return new Blob(P, { type: 'application/pdf' }); P.push(value); n += value.length; maju(Math.min(1, n / T)); } };
-  const simpan = async (d, b) => {
-    nada(1.2); b.disabled = true; b.classList.add('jalan'); kabar.textContent = ''; const tulis = t => { b.querySelector('b').textContent = t; };
-    try { const f = await ambilPdf(p => { b.style.setProperty('--p', p); tulis(`Mengunduh ${Math.round(p * 100)}%`); }); await d.save({ filename: S.pdf, data: f }); kabar.textContent = 'PDF tersimpan.'; }
-    catch (e) { kabar.textContent = e?.code === 'declined' ? 'Unduhan dibatalkan.' : e?.code === 'host_unavailable' ? 'Buka halaman ini di browser laptop untuk mengunduh.' : 'PDF belum bisa diunduh. Coba sekali lagi.'; }
-    b.disabled = false; b.classList.remove('jalan'); tulis('Unduh PDF');
-  };
-  if (document.documentElement.dataset.pdf === 'ada') unduh.append(buat('a', { class: 'tuts emas agung', href: S.pdf, download: S.pdf, onclick: () => nada(1.2), html: muka('Unduh PDF') }));
-  else if (S.pratinjau && window.claude?.use) window.claude.use('downloads').then(d => { if (!d) return; const b = buat('button', { class: 'tuts emas agung', type: 'button', html: muka('Unduh PDF'), onclick: () => simpan(d, b) }); unduh.append(kabar, b); }).catch(() => {});
+  const unduh = buat('div', { class: 'unduh' }), muka = ikon('unduh') + `<span><b>Unduh PDF</b><small>${S.jumlah} halaman, ${S.ukuran}</small></span>`;
+  /* tombolnya hanya ada kalau PDF-nya ikut dipasang bersama situs (data-pdf di index.html) */
+  if (document.documentElement.dataset.pdf === 'ada') unduh.append(buat('a', { class: 'tuts emas agung', href: S.pdf, download: S.pdf, onclick: () => nada(1.2), html: muka }));
   layar.append(kr, buat('button', { class: 'bingkai', 'aria-label': 'Lihat slide ini sepenuh layar', onclick: () => { if (!usap) luas(); } }, gambar.e, buat('span', { class: 'tuts putih bulat pojok', html: ikon('perbesar') })), kn);
   isi.append(buat('div', { class: 'tayang' }, layar, buat('div', { class: 'bawah' }, buat('div', { class: 'ini' }, nm, alih), unduh), strip));
   let x0 = null, usap = false; gambar.e.addEventListener('pointerdown', e => { x0 = e.clientX; usap = false; }); gambar.e.addEventListener('pointerup', e => { if (x0 == null) return; const d = e.clientX - x0; x0 = null; if (Math.abs(d) > 45) { usap = true; pilih(i + (d < 0 ? 1 : -1)); setTimeout(() => { usap = false; }, 50); } }); gambar.e.addEventListener('dragstart', e => e.preventDefault()); geserSamping(strip);
-  j.pilih = id => pilih(+id - 1); j.panah = k => k === 'ArrowRight' ? pilih(i + 1) : k === 'ArrowLeft' ? pilih(i - 1) : false; pilih(0);
+  j.pilih = id => pilih(parseInt(id, 10) - 1); j.panah = k => k === 'ArrowRight' ? pilih(i + 1) : k === 'ArrowLeft' ? pilih(i - 1) : false; pilih(0);
 }
 
 /* ---------- profil ---------- */
@@ -124,12 +116,13 @@ const ukur = (x = .5, y = .5) => { lb.classList.toggle('dekat', dekat); lb.zoom.
 const maju = d => { const g = lb.gulir, m = g.scrollWidth - g.clientWidth; if (D[n].pano && !dekat && (d > 0 ? g.scrollLeft < m - 6 : g.scrollLeft > 6)) g.scrollBy({ left: d * g.clientWidth * .7, behavior: halus() }); else tunjuk(n + d); };
 ALAT.besar = (daftar, q = 0, f) => {
   if (!lb) {
-    const lembar = buat('div', { class: 'lembaran' }), gulir = buat('div', { class: 'gulir', tabindex: 0 }, lembar), nama = buat('p'), kr = bulat('kiri', 'Sebelumnya', () => maju(-1), 'kr'), kn = bulat('kanan', 'Berikutnya', () => maju(1), 'kn'), zoom = buat('button', { class: 'tuts putih', onclick: () => { nada(.7); dekat = !dekat; ukur(); } });
-    lb = buat('div', { id: 'besar', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Gambar besar' }, buat('header', {}, nama, zoom, buat('button', { class: 'tuts pink', title: 'Tutup gambar', 'aria-label': 'Tutup gambar', onclick: () => { nada(.7); ALAT.tutupBesar(); } }, buat('span', { class: 'laptop' }, 'esc'), buat('span', { class: 'hp' }, 'Tutup'))), gulir, kr, kn, buat('i', { class: 'warnabar atas', 'aria-hidden': 'true' }), buat('i', { class: 'warnabar', 'aria-hidden': 'true' })); const gambar = MUAT.bingkai({}, lb); lembar.append(gambar.e); Object.assign(lb, { gambar, lembar, gulir, nama, kr, kn, zoom }); document.body.append(lb); geserSamping(gulir);
+    const lembar = buat('div', { class: 'lembaran', 'data-sekali': true }), gulir = buat('div', { class: 'gulir', tabindex: 0 }, lembar), nama = buat('p'), kr = bulat('kiri', 'Sebelumnya', () => maju(-1), 'kr'), kn = bulat('kanan', 'Berikutnya', () => maju(1), 'kn'), zoom = buat('button', { class: 'tuts putih', 'data-sekali': true, onclick: () => { nada(.7); dekat = !dekat; ukur(); } });
+    lb = buat('div', { id: 'besar', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Gambar besar' }, buat('header', {}, nama, zoom, buat('button', { class: 'tuts pink', title: 'Tutup gambar', 'aria-label': 'Tutup gambar', onclick: () => { nada(.7); ALAT.tutupBesar(); } }, buat('span', { class: 'laptop' }, 'esc'), buat('span', { class: 'hp' }, 'Tutup'))), gulir, kr, kn, buat('i', { class: 'warnabar atas', 'aria-hidden': 'true' }), buat('i', { class: 'warnabar', 'aria-hidden': 'true' })); const gambar = MUAT.bingkai({}, lb); lembar.append(gambar.e); Object.assign(lb, { gambar, lembar, gulir, nama, kr, kn, zoom }); document.body.append(lb); geserSamping(gulir, true);
     let tk = null; lembar.addEventListener('pointerdown', e => { tk = [e.clientX, e.clientY]; }); lembar.addEventListener('click', e => { if (tk && Math.hypot(e.clientX - tk[0], e.clientY - tk[1]) > 8) return; const r = lembar.getBoundingClientRect(); dekat = !dekat; ukur((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }); gulir.addEventListener('click', e => { if (e.target === gulir) ALAT.tutupBesar(); });
   }
-  D = daftar; kabar = f; balik = MEJA.asal(); lb.hidden = false; for (const e of luarnya()) e.inert = true; tunjuk(q); lb.gulir.focus({ preventScroll: true });
+  D = daftar; kabar = f; balik = MEJA.asal(); lb.hidden = false; for (const e of luarnya()) e.inert = true; tunjuk(q); lb.gulir.focus({ preventScroll: true }); MEJA.jaga();
 };
-ALAT.tutupBesar = () => { if (!lb || lb.hidden) return false; lb.hidden = true; for (const e of luarnya()) e.inert = false; MEJA.fokus(balik); return true; };
-ALAT.tombolBesar = e => { if (!lb || lb.hidden) return false; const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { if (dekat) lb.gulir.scrollBy({ left: d * lb.gulir.clientWidth * .5, behavior: halus() }); else maju(d); e.preventDefault(); } return true; };
+ALAT.besarTampil = () => !!lb && !lb.hidden;
+ALAT.tutupBesar = () => { if (!ALAT.besarTampil()) return false; lb.hidden = true; for (const e of luarnya()) e.inert = false; MEJA.fokus(balik); MEJA.jaga(); return true; };
+ALAT.tombolBesar = e => { if (!ALAT.besarTampil()) return false; const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { if (dekat) lb.gulir.scrollBy({ left: d * lb.gulir.clientWidth * .5, behavior: halus() }); else maju(d); e.preventDefault(); } return true; };
 })();

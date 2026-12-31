@@ -43,7 +43,6 @@ const AWAL = { profil: ['img/aqill-berdiri.webp'], desain: ['img/karya-ristek.we
 MEJA.siapkan = id => { for (const s of AWAL[id] || []) ambil(s); };
 
 /* ---------- layar pembuka: namanya diketik seiring muatan, spasinya jadi bar muat ---------- */
-MEJA.pembuka = true;
 (async () => {
   const P = $('#pembuka'), H = $$('.enam b', P), S = $('.spasi', P), t0 = performance.now(); MEJA.atur();
   const kb = document.body.dataset.mode === 'kb', perlu = (kb ? ['kb', 'kb-turun', 'latar', 'aqill-duduk'] : ['pad', 'pad-turun', 'latar-hp', 'aqill-berdiri']).map(n => `img/${n}.webp`), G = [...perlu, ...$$('#orbit .map img').map(i => i.getAttribute('src'))]; let n = 0, p = 0;

@@ -3,7 +3,7 @@
 @font-face{font-family:"National Park";src:url(../fonts/NationalPark-600.woff2) format("woff2");font-weight:600;font-display:swap}
 @font-face{font-family:"National Park";src:url(../fonts/NationalPark-700.woff2) format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:"National Park";src:url(../fonts/NationalPark-800.woff2) format("woff2");font-weight:800;font-display:swap}
-:root{--navy:#1A2456;--malam:#141B47;--biru:#3450C4;--emas:#FFC22E;--pink:#FF8B95;--langit:#BFD4FF;--gading:#FBFAF5;--krem:#EFE8D8;--garis:#DDD5C2;--redup:#5A6288;--kiri:env(safe-area-inset-left,0px);--kanan:env(safe-area-inset-right,0px);--atas:env(safe-area-inset-top,0px);--dasar:env(safe-area-inset-bottom,0px);--bar:calc(56px + var(--atas));color-scheme:light}
+:root{--navy:#1A2456;--malam:#141B47;--biru:#3450C4;--emas:#FFC22E;--pink:#FF8B95;--langit:#BFD4FF;--gading:#FBFAF5;--krem:#EFE8D8;--garis:#DDD5C2;--redup:#5A6288;--kiri:env(safe-area-inset-left,0px);--kanan:env(safe-area-inset-right,0px);--atas:env(safe-area-inset-top,0px);--dasar:env(safe-area-inset-bottom,0px);--bar:calc(56px + var(--atas));color-scheme:only light} /* only: mode gelap paksa di Android tidak membalik warna fotonya */
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:#F2AE35;color:var(--navy);font:400 16px/1.5 "National Park",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
@@ -367,7 +367,7 @@ body[data-atas]{background-color:var(--gading)}body[data-atas=slide]{background-
 @media (max-width:559px){#besar header .putih span{display:none}#besar header .putih{padding-inline:13px}}
 #besar header b{font-weight:800;margin-right:8px;color:#FFC22E}#besar>.garismuat{top:60px;background:rgba(251,250,245,.12)}
 #besar .gulir{overflow:auto;container-type:size;margin:4px 14px 14px;display:grid;place-items:center;outline-offset:-3px;scrollbar-width:thin;scrollbar-color:rgba(251,250,245,.4) transparent}
-.lembaran{position:relative;aspect-ratio:var(--r);width:min(100cqw,calc(100cqh*var(--r)));border-radius:6px;overflow:hidden;cursor:zoom-in;background:#1D2766}
+.lembaran{position:relative;aspect-ratio:var(--r);width:min(100cqw,calc(100cqh*var(--r)));border-radius:6px;overflow:hidden;cursor:zoom-in;touch-action:manipulation;background:#1D2766}
 #besar[data-jenis=pano]:not(.dekat) .gulir{justify-content:safe center}#besar[data-jenis=pano]:not(.dekat) .lembaran{width:auto;height:100cqh}
 #besar.dekat .gulir{display:block}#besar.dekat .lembaran{margin:auto;cursor:zoom-out;width:max(1300px,96vw)}#besar.dekat[data-jenis=lebar] .lembaran{width:max(1600px,130vw)}#besar.dekat[data-jenis=pano] .lembaran{width:auto;height:max(900px,120vh)}
 
@@ -388,6 +388,8 @@ body[data-atas]{background-color:var(--gading)}body[data-atas=slide]{background-
   .tayang{grid-template:"layar" minmax(0,1fr) "bawah" auto "strip" auto/minmax(0,1fr)}.strip{flex-direction:row;padding:10px 14px 14px}.strip .mini{flex:0 0 96px;width:96px}.layar{padding:14px 12px 62px}.layar .kr,.layar .kn{top:auto;bottom:6px}
   .galeri .cerita{grid-template-columns:1fr;padding-right:20px}
 }
+/* garis waktu berganti jadi daftar begitu namanya tidak muat lagi di batangnya */
+@container isi (max-width:800px){.waktu{grid-template-rows:none;align-content:start}.garis{grid-template-columns:1fr 1fr;grid-auto-rows:auto;gap:12px 10px;padding:14px 14px 18px}.skala{display:none}.lajur{display:block;grid-column:auto;width:100%;height:auto}.lajur .tuts{width:100%;flex-direction:column;align-items:flex-start;gap:0;padding:7px 15px 10px}.lajur small{display:block;font-size:14px;font-weight:400}}
 @container isi (max-width:560px){
   .median b{font-size:15px}.piala .tuts{gap:9px;padding:9px 10px 12px}.piala b{font-size:16px}.piala .ik{width:26px;height:26px}.median li{padding:8px 9px}.tangga{height:170px}
   .a-tiktok .baris{grid-template-columns:1fr}.batang li{grid-template-columns:112px 1fr 50px}
@@ -396,19 +398,25 @@ body[data-atas]{background-color:var(--gading)}body[data-atas=slide]{background-
   .sembilan .tuts{flex-direction:column;gap:2px;justify-content:center;min-height:70px;font-size:14px;padding:6px 2px 9px}
   .peserta{grid-template-columns:repeat(7,1fr)}
   .galeri{grid-template:"pamer" minmax(0,1fr) "cerita" auto "rel" auto/minmax(0,1fr)}.rel{display:flex;gap:18px;overflow-x:auto;padding:9px 14px calc(14px + var(--dasar))}.rel>div{flex:none}.petakan{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:58px}.petakan.lebar{grid-auto-columns:103px}
-  .garis{display:block;padding:6px 14px 14px}.skala{display:none}.lajur{display:block;width:100%;height:auto;margin-top:9px}.lajur .tuts{width:100%;flex-direction:column;align-items:flex-start;gap:0;padding:7px 15px 10px}.lajur small{display:block;font-size:14px;font-weight:400}.waktu .cerita{grid-template-columns:1fr}.waktu .teks{text-align:left}.ramal .nilai{font-size:36px}
+  .garis{grid-template-columns:minmax(0,1fr);gap:9px;padding:15px 14px 14px}.waktu .cerita{grid-template-columns:1fr}.waktu .teks{text-align:left}.ramal .nilai{font-size:36px}
   .bawah .ini{flex-basis:100%}.unduh,.unduh .agung{width:100%}.unduh{flex-direction:column;align-items:stretch;gap:6px}.sapaan{gap:16px}.sapaan h3{font-size:clamp(21px,6.4cqw,34px)}.empat{grid-template-columns:1fr;gap:17px}.empat a{min-height:84px}
 }
+/* layar paling sempit: HP lama dan HP lipat yang sedang tertutup */
+@container isi (max-width:300px){.sembilan{grid-template-columns:1fr 1fr}.sembilan .tuts:last-child{grid-column:1/-1}.jump .tuts{font-size:12.5px}}
+@container isi (max-width:260px){.jump{grid-template-columns:1fr 1fr}.piala{grid-template-columns:1fr}}
+@media (max-width:319px){#rumah{padding:0 6px 0 4px}#rumah span{display:none}}
 @media (max-height:705px){.jdl .isi{padding:12px 16px calc(16px + var(--dasar))}.proyek{gap:12px}.panel{gap:11px}.rak .tuts{min-height:44px}
 .panel{grid-template-rows:auto minmax(262px,1fr)}.panggung{padding-top:12px;padding-bottom:12px}.peta{min-height:240px}.papanhasil .nilai{font-size:32px}.papanhasil{gap:5px}.log{height:39px}.alur{gap:7px}
-.garis{grid-auto-rows:minmax(38px,1fr)}.lajur .tuts{min-height:35px;padding:2px 8px 5px}.waktu{gap:11px}.piala .tuts{padding:6px 12px 9px}
+@container isi (min-width:801px){.garis{grid-auto-rows:minmax(38px,1fr)}.lajur .tuts{min-height:35px;padding:2px 8px 5px}}.waktu{gap:11px}.piala .tuts{padding:6px 12px 9px}
 .perkakas{gap:9px;padding:10px 16px 12px}.tingkat .tuts{min-height:44px}.sapaan{gap:16px}.empat a{min-height:88px}}
 /* jendela yang memenuhi layar tidak punya sudut pengubah ukuran, jadi kiri dan kanannya sama */
 .penuh .bawah{padding-right:22px;padding-bottom:calc(14px + var(--dasar))}.penuh .galeri .cerita{padding-right:20px}
 @media (max-width:759px),(max-height:519px){[data-jendela] #bar{border-radius:0}}
 /* laptop dengan layar pendek: semua isi jendela tetap muat tanpa digulir */
 @media (max-height:640px) and (min-height:520px) and (min-width:1100px){.jdl .isi{padding:10px 14px 12px}.proyek{gap:10px}.panel{gap:9px;grid-template-rows:auto minmax(224px,1fr)}.panggung{padding-top:8px;padding-bottom:8px}.peta{min-height:212px}.papanhasil .tombol{gap:9px}.papanhasil .tombol .tuts{min-height:38px}.tangga{height:clamp(116px,var(--vh,100vh) - 494px,300px)}.waktu{gap:9px}.waktu .cerita{min-height:58px}.garis{grid-auto-rows:minmax(31px,1fr);padding-top:7px;padding-bottom:7px}.skala{height:36px}.lajur .tuts{min-height:30px}.piala{padding-bottom:4px}.a-copm .tuts:not(.pojok){min-height:35px;padding-top:3px;padding-bottom:6px}.a-copm .minta{padding-top:6px;padding-bottom:6px}.a-copm .log{height:24px}.a-copm .layarcopm{gap:9px}}
+/* laptop 1080p dengan skala 150% dan bar markah menyala: tingginya hanya sekitar 560 */
+@media (max-height:590px) and (min-height:520px) and (min-width:1100px){.jdl .isi{padding:8px 14px 10px}.rak .tuts{min-height:40px}}
 /* HP yang dimiringkan */
 @media (max-height:519px) and (min-width:560px){.isi .rak{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.isi .rak .tuts{font-size:14.5px;padding-inline:7px}.pamer{min-height:0}.galeri{grid-template:"rel pamer" minmax(0,1fr) "rel cerita" auto/150px minmax(0,1fr)}.rel{padding-bottom:calc(16px + var(--dasar))}.galeri .cerita{padding:5px 16px calc(7px + var(--dasar))}.galeri .cerita>div{display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline}.galeri .teks{display:none}
 .tayang{grid-template:"strip layar" minmax(0,1fr) "strip bawah" auto/126px minmax(0,1fr)}.strip{flex-direction:column;padding:12px 12px calc(14px + var(--dasar))}.strip .mini{flex:none;width:100%}.layar{padding:10px 74px 4px}.layar .kr,.layar .kn{top:50%;bottom:auto}.bawah,.penuh .bawah{padding:2px 16px calc(8px + var(--dasar))}.bawah .ini{display:flex;gap:14px;flex:1 1 200px}.unduh,.unduh .agung{width:auto}}
-@media (prefers-reduced-motion:reduce){*,::before,::after{transition-duration:.01ms!important;transition-delay:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important}#pembuka{animation-duration:.01ms!important;animation-delay:9s!important}#lapisKeyboard{translate:0 0}}
+@media (prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation-duration:.01ms!important;animation-iteration-count:1!important}#pembuka{animation-duration:.01ms!important;animation-delay:9s!important}#lapisKeyboard{translate:0 0}}
